@@ -1,5 +1,7 @@
 # 第 1 周 Android Camera2 学习计划
 
+> 状态：历史入门材料。当前真实学习路线已根据 `notes/current-learning-progress.md` 重构为进阶路线，入口见 `notes/advanced-learning-roadmap.md`。本文件仅在需要回看基础链路时使用。
+
 目标：理解 Camera2 基础对象，能画出打开相机到预览出图的链路，能解释 session、request、result、metadata、buffer 和 timestamp 的关系。
 
 ## Day 1：画出打开预览链路
@@ -286,4 +288,3 @@
 
 ## 下周计划
 ```
-
