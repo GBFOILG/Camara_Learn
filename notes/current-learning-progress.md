@@ -44,7 +44,7 @@
 - **问题拆解方法：较强**
 - **metadata / frame / buffer / lifecycle / timing 的工程理解：较强**
 - **ISP / sensor / 3A 算法内部数学细节：中等，偏工程接口和链路理解**
-- **真实 Android / vendor HAL 源码逐文件阅读：尚未系统展开**
+- **真实 Android / vendor HAL 源码逐文件阅读：已经开始 AOSP Camera Framework request → inflight frame 第一段 walkthrough，尚未完成系统逐层展开**
 - **真实项目级 patch 设计与平台差异经验：尚未等同于实战工程经验**
 
 一句话总结当前状态：
@@ -616,6 +616,33 @@
 
 ---
 
+### 4.20 AOSP Camera Framework：request 到 inflight frame 第一段源码落点
+
+已学习内容：
+
+- 已开始从抽象系统模型进入公开 AOSP Camera Framework 源码落点。
+- 第一段重点落在 `Camera3Device` 如何把 App / Framework 侧 request 转成可追踪的异步 frame。
+- 已建立 `submitRequestsHelper`、`RequestThread`、`prepareHalRequests`、`registerInFlight`、HAL async callback、`Camera3OutputUtils` 之间的主线关系。
+- 理解 `frameNumber` 在 Framework / HAL 异步链路中不是普通日志字段，而是 result、notify、buffer、error 重新归属到同一帧的主键。
+- 理解 `mInFlightMap` / `InFlightRequest` 的工程语义：Framework 为每个已提交到 HAL 的 frame 预留一个等待 metadata、shutter notify、output buffer、error、timestamp 等事实闭合的状态槽。
+- 理解 HAL 返回的 metadata、notify、buffer 可以分散、乱序、分阶段到达，Framework 需要用 inflight state 把它们重新拼成上层可理解的一帧结果。
+- 理解 output buffer 回到 Framework 不等于立即可交付给 stream；如果 shutter timestamp / time 事实未闭合，buffer 可能需要先 pending。
+- 理解 partial result 不是“多回几次 metadata”，而是 metadata 事实分阶段到达；final result、partial 合并、错帧和跨 generation 污染是后续读源码与 review 的高风险点。
+
+已沉淀笔记：
+
+- `notes/aosp-framework-request-to-inflight.md`
+
+已建立的源码阅读判断：
+
+- 读 Camera Framework request/result 链路时，应优先追问：request 何时获得 `frameNumber`、属于哪个 stream/session/configuration world、是否注册进 `mInFlightMap`、HAL 回来的 result / notify / buffer 是否都命中同一个 frame、buffer / metadata / shutter / final result 的完成条件是否真正闭合。
+- 对相关 patch 的最小 review 问题是：它有没有让 frame / world / buffer / metadata / time 中任何一类事实提前完成、错误归属、跨代复用，或者永远无法完成。
+
+掌握深度：**3 / 5**  
+这是 AOSP Camera Framework 源码 walkthrough 的起点：已经能把 request → inflight → async result 的关键结构压回五类事实模型，但还不能默认已经完整读完 `CameraService`、`CameraDeviceClient`、`Camera3Device`、`Camera3OutputUtils` 的所有分支和异常路径。
+
+---
+
 ## 5. 关于真实 Android 源码 / AOSP / 厂商源码的当前状态
 
 已经明确过一个重要边界：
@@ -623,8 +650,9 @@
 - 这一轮学习不以“完整真实 Android 源码考古”为前提。
 - 但已经意识到后续学习不能永远停留在抽象模型上，需要逐渐接入公开 AOSP 的关键链路源码落点。
 - 当前已经具备理解 AOSP Camera Framework / Camera HAL 关键概念的系统背景。
+- 已经完成 AOSP Camera Framework 中 `Camera3Device` request → `RequestThread` → `registerInFlight` → HAL async result → `Camera3OutputUtils` 的第一段工程化 walkthrough。
 - 目前不应声称已经完整读过真实 Android Camera Framework、vendor HAL、sensor driver、ISP tuning 的源码。
-- 当前源码深度更准确地说是：**知道应该去看哪些关键链路、知道读源码时要抓哪些对象和状态，但尚未完成系统性的源码逐层 walkthrough。**
+- 当前源码深度更准确地说是：**已经开始把关键链路落到公开 AOSP 具体类和函数，但仍处于第一段主线建立阶段，尚未完成系统性的源码逐层 walkthrough。**
 
 掌握深度：**2 到 3 / 5**
 

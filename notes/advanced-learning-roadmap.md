@@ -25,6 +25,7 @@
 产出：
 
 - `notes/aosp-camera-framework-walkthrough.md`
+- `notes/aosp-framework-request-to-inflight.md`（已完成第一段：request 提交到 inflight frame，再到 async result 回填）
 - 一张 App -> Framework -> HAL 的 request/result 双向链路图。
 - 一张关键类索引表。
 
@@ -134,4 +135,3 @@ P2：
 - ISP tuning 参数细节。
 - 3A 算法内部数学策略。
 - 真实 vendor HAL 平台差异经验。
-
